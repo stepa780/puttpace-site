@@ -65,7 +65,7 @@ label.f{display:block;margin:10px 0}label.f span{display:block;font-size:14px;co
 .place .more{display:block;font-size:12px;color:#2563eb;font-weight:600;margin-top:4px}
 .meter{flex:1;display:flex;gap:16px;min-height:150px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
 .gauge{position:relative;width:54px;flex:none;border-radius:14px;overflow:hidden;background:#eef1f5}
-.gauge .z{position:absolute;left:0;right:0}
+.gauge .z{position:absolute;left:0;right:0;border-radius:0;padding:0;min-width:0}
 .gauge .fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .08s linear}
 .gauge .nl{position:absolute;left:0;right:0;height:3px;background:var(--ink)}
 .gauge .om{position:absolute;left:-2px;right:-2px;height:0;border-top:3px dashed;display:none}
@@ -82,6 +82,7 @@ label.f{display:block;margin:10px 0}label.f span{display:block;font-size:14px;co
 .br{flex:2;background:var(--ink);border:2px solid var(--ink);color:#fff}
 .bz small,.br small{display:block;font-size:13px;font-weight:600;opacity:.75}
 .bz:disabled,.br:disabled{opacity:.35;cursor:default}
+.br.end{background:#fff;color:#5b6678;border-color:#c3cad6}.br.arm{background:#dc2626;border-color:#dc2626;color:#fff}
 .bz.busy{background:#e8ecf2}
 .flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 var(--grn);transition:box-shadow .25s}
 .flash.on{box-shadow:inset 0 0 0 14px var(--grn)}
@@ -464,8 +465,8 @@ function setButtons(kind){
   bz.classList.toggle('busy',kind==='wait');
   bz.disabled=abs||kind==='wait';
   bz.innerHTML=abs?'Zero<small>not needed</small>':kind==='wait'?'Hold still…<small>zeroing</small>':kind==='rec'?'Re-zero<small>start again</small>':'Zero<small>start position</small>';
-  br.disabled=kind!=='rec';
-  br.innerHTML=(kind==='rec'?'Record':'Record')+'<small>'+(kind==='rec'?(trial.length?'trial '+(trial.length+1)+' of '+S.trials:S.auto?'or hold still at end range':'at end range'):'press Zero first')+'</small>';
+  disarmEnd();br.disabled=kind==='wait';br.classList.toggle('end',kind==='zero');
+  br.innerHTML=kind==='zero'?'End testing<small>tap twice to finish</small>':'Record<small>'+(trial.length?'trial '+(trial.length+1)+' of '+S.trials:S.auto?'or hold still at end range':'at end range')+'</small>';
 }
 function fillMenus(){
   $('rJoint').innerHTML=REG.map(r=>'<option'+(r===TM[tid].r?' selected':'')+'>'+r+'</option>').join('');
@@ -527,7 +528,14 @@ function nextOf(){
   const i=T.findIndex(x=>x.id===tid);const n=T[i+1];return n&&n.r===t.r?[n.id,S.first]:null;
 }
 $('bZero').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(st==='idle'||st==='measuring')doZero()});
-$('bRec').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(st==='measuring')record(false)});
+let endArm=0;
+function disarmEnd(){clearTimeout(endArm);endArm=0;$('bRec').classList.remove('arm')}
+$('bRec').addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();
+  if(st==='measuring'){record(false);return}
+  if(st!=='idle')return;
+  if(endArm){disarmEnd();wake(false);openSummary();return}
+  const b=$('bRec');b.classList.add('arm');b.innerHTML='Tap again<small>to end testing</small>';buzz([30]);
+  endArm=setTimeout(()=>{if(st==='idle')setButtons('zero')},3000)});
 $('aRedo').onclick=()=>setTest(tid,side);
 $('aNext').onclick=()=>{const nx=nextOf();if(nx)setTest(nx[0],nx[1]);else{wake(false);openSummary()}};
 $('sL').onclick=()=>{if(side!=='L')setTest(tid,'L')};
