@@ -224,7 +224,9 @@ dialog svg.big{display:block;width:100%;max-width:220px;height:auto;margin:0 aut
     <label class="f"><span>With several trials, keep</span><select id="sComb"><option value="best">Best</option><option value="mean">Mean</option></select></label>
     <label class="f"><span>Record button saves</span><select id="sMode"><option value="hold">The angle held just before the tap</option><option value="peak">The peak since Zero</option></select></label>
     <label class="f"><span>Auto-record when held still for 1.5 s at end range</span><select id="sAuto"><option value="0">Off</option><option value="1">On (hands-free)</option></select></label>
-    <label class="f"><span>Buzz when green is reached</span><select id="sHap"><option value="1">On</option><option value="0">Off</option></select></label>
+    <label class="f"><span>Haptic buzz when green is reached (also a short tap on Zero and Record)</span><select id="sHap"><option value="1">On</option><option value="0">Off</option></select></label>
+    <button class="btn wide" id="sHapTest" type="button">Test the buzz</button>
+    <p class="sm mut" id="sHapNote"></p>
     <label class="f"><span>Sounds</span><select id="sSnd"><option value="1">On</option><option value="0">Off</option></select></label>
     <label class="f"><span>Spoken cues (test and side)</span><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></label>
   </div>
@@ -439,7 +441,7 @@ function tick(smp){
   ema=ema==null?a:ema+(a-ema)*0.3; if(smp.t-zeroT>300)peak=Math.max(peak,ema);
   draw(ema);
   const zn=zoneOf(ema,tid);
-  if(zn==='grn'&&zone!=='grn'){buzz();chime();$('flash').classList.add('on');setTimeout(()=>$('flash').classList.remove('on'),450)}
+  if(zn==='grn'&&zone!=='grn'){buzz([220,90,220]);chime();$('flash').classList.add('on');setTimeout(()=>$('flash').classList.remove('on'),450)}
   zone=zn;
   if(S.auto&&ema>5&&smp.t-zeroT>1200){const w=buf.filter(b=>smp.t-b.t<1500);const mn=Math.min(...w.map(b=>b.a)),mx=Math.max(...w.map(b=>b.a));
     if(w.length>8&&mx-mn<1.5&&smp.t-w[0].t>1300)record(true)}
@@ -654,6 +656,8 @@ function renderSet(){
   $(id).onchange=()=>{let v=$(id).value;if(num)v=+v;if((k==='green'||k==='amber')&&!(v>0))return;S[k]=v;if(S.amber>=S.green)S.amber=S.green-1;saveS();renderSet()});
 $('normList').onchange=e=>{const i=e.target.closest('[data-n]');if(!i)return;const v=parseFloat(i.value);if(v>0)S.norms[i.dataset.n]=v;else delete S.norms[i.dataset.n];saveS()};
 $('bSet').onclick=()=>{renderSet();show('set')};
+$('sHapTest').onclick=()=>{if(!S.hap){$('sHapNote').textContent='Haptic buzz is off. Turn it on above.';return}buzz([220,90,220]);
+  $('sHapNote').textContent=navigator.vibrate?'You should feel two buzzes. If not, check the phone\'s vibration settings (Settings → Sounds and vibration → Vibration intensity, touch feedback).':'This browser does not allow web pages to vibrate (iPhone Safari). You get the chime and green screen flash instead.'};
 
 /* ---------- Home ---------- */
 function renderHome(){
