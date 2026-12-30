@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PuttPace Sim</title><meta name="robots" content="noindex"><meta name="theme-color" content="#13241A"><link rel="icon" href="../app/icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#13241A;--card:#1C3326;--raised:#2C4A38;--track:#0F1D15;--sep:#2B4335;--ink:#F2E8CF;--muted:#A9AE98;--gold:#D49A2E;--ok:#7CCB8A;--warn:#E0915A;--bad:#F0503C}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:20px;line-height:1.2}
+button,select,input{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:14px;background:var(--raised);padding:10px 18px;font-weight:600;cursor:pointer}
+button.go{background:var(--gold);color:var(--bg)}button.plain{background:none;color:var(--muted)}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select,input{min-height:44px;font-size:16px;background:var(--track);border:1px solid var(--sep);border-radius:12px;padding:8px 12px;width:100%}
+.muted{color:var(--muted)}.warn{color:var(--warn)}.good{color:var(--ok)}
+.screen{height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#home{overflow:auto}#home>div{max-width:560px;margin:auto;padding:36px 20px;display:grid;gap:18px}
+#home button{text-align:left;padding:18px}#home button span{display:block;font-weight:400;font-size:15px;opacity:.85}
+.join{display:grid;grid-template-columns:1fr auto;gap:10px}#home .join button{padding:10px 18px}
+#setup{display:flex}#stage{position:relative;flex:1;background:#000;overflow:hidden;touch-action:none}#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#panel{width:340px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+#panel .btns{margin-top:auto;display:flex;gap:10px}#panel .btns button{white-space:nowrap;padding-inline:14px}#panel .btns .go{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:5px;font-size:14px;color:var(--muted)}label :is(select,input){color:var(--ink)}
+ul{margin:0;padding-left:20px}li{margin:5px 0}
+#play{position:relative;display:flex;flex-direction:column;padding:0}#green{flex:1;min-height:0;width:100%}
+.top{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:start;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 0;pointer-events:none}.top>*{pointer-events:auto}
+.pill{background:rgba(12,24,17,.82);border-radius:14px;padding:9px 14px;font-weight:600}.top .btns{display:flex;gap:8px}.top button{background:rgba(12,24,17,.82)}
+#status::before{content:"";display:inline-block;width:10px;height:10px;border-radius:9px;margin-right:9px;background:var(--dot,var(--warn))}
+#verdict{position:absolute;left:12px;right:12px;top:18%;text-align:center;font-weight:800;font-size:clamp(30px,7vw,64px);line-height:1.05;text-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none}#verdict small{display:block;font-size:.42em;font-weight:600;margin-top:6px}
+#stats{display:flex;flex-wrap:wrap;gap:1px;background:var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+#stats div{flex:1 1 112px;background:#0C1811;padding:8px 12px}#stats b{display:block;font-size:23px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}#stats span{font-size:13px;color:var(--muted)}
+#mini{position:absolute;right:12px;top:calc(68px + env(safe-area-inset-top));width:min(30vw,220px);border-radius:12px;overflow:hidden;background:#000}#mini canvas{display:block;width:100%}
+#stage::after,#play::after{content:"";position:absolute;inset:0;border:0 solid transparent;pointer-events:none;z-index:4}
+[data-edge] #stage::after,[data-edge]#play::after{border-width:7px}[data-edge=ok] #stage::after,[data-edge=ok]#play::after{border-color:var(--ok)}[data-edge=bad] #stage::after,[data-edge=bad]#play::after{border-color:var(--bad)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;justify-content:end}#sheet>div{width:min(440px,100%);height:100%;overflow:auto;background:var(--bg);padding:18px;display:grid;gap:16px;align-content:start;padding-bottom:40px}
+.head{display:flex;justify-content:space-between;align-items:center}
+.step{display:grid;grid-template-columns:44px 1fr 44px;background:var(--track);border-radius:12px;align-items:center;text-align:center;font-weight:600;color:var(--ink)}.step button{padding:0}
+#qr{background:#fff;padding:12px;border-radius:12px;width:200px}#qr svg{display:block;width:100%;height:auto}
+.code{font-size:30px;font-weight:800;letter-spacing:.12em}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{padding:7px 4px;text-align:right;border-bottom:1px solid var(--sep)}th{color:var(--muted);font-weight:500}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sum div{background:var(--card);border-radius:12px;padding:10px 12px}.sum b{display:block;font-size:22px}.sum span{font-size:13px;color:var(--muted)}
+@media(orientation:portrait){#setup{flex-direction:column}#stage{flex:0 0 42%}.tall #stage{flex-basis:55%}#panel{width:100%;flex:1}#mini{width:28vw}}
+@media(max-height:440px){#panel{width:300px;padding:12px;gap:9px;font-size:15px}#stats div{padding:4px 10px}#stats b{font-size:19px}#stats span{font-size:12px}#stats div{flex-basis:104px}#verdict{top:28%}}
+</style></head><body>
+
+<main id="home" class="screen"><div>
+  <div><h1>PuttPace Sim</h1><p class="muted">Putt on your mat. Your phone's camera times the ball and rolls the putt out on a green.</p></div>
+  <button class="go" id="bCam">Use this phone as the camera<span>It goes on the tripod, looking down at the mat.</span></button>
+  <form class="join" id="fJoin"><input id="iCode" placeholder="Code from the camera phone" autocomplete="off" autocapitalize="characters" maxlength="6" aria-label="Code from the camera phone"><button>Use as display</button></form>
+  <button id="bDemo">Look around without a camera<span>Hits made-up putts so you can see the green and the stats.</span></button>
+  <p class="muted">Video stays on the phone. With a second phone, only the putt numbers and settings are sent, and the free PeerJS service introduces the two phones to each other.</p>
+</div></main>
+
+<main id="setup" class="screen" hidden>
+  <div id="stage"><video id="video" playsinline muted></video><canvas id="over"></canvas></div>
+  <div id="panel"></div>
+</main>
+
+<main id="play" class="screen" hidden>
+  <canvas id="green"></canvas>
+  <div class="top"><div class="pill" id="status" role="status">Starting</div><div class="btns"><button id="bHist">Putts</button><button id="bSet">Settings</button></div></div>
+  <div id="mini" hidden><canvas id="cMini"></canvas></div>
+  <div id="verdict" aria-live="polite"></div>
+  <div id="stats"></div>
+</main>
+<div id="sheet" hidden><div id="sheetIn" role="dialog" aria-modal="true"></div></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module">
+import { Tracker, checkCorners, BALL_CM } from './detect.js';
+import { roll, flatDistance, speedFor, FT, MPH } from './physics.js';
+import { Scene } from './scene.js';
+import { qrcode } from './vendor/qrcode.mjs';
+
+const $ = id => document.getElementById(id), show = id => ['home', 'setup', 'play'].forEach(s => $(s).hidden = s !== id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('pps.' + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('pps.' + k, JSON.stringify(v)); } catch { } };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---------- Settings. Limits also guard what a linked display may send. ----------
+const LIMITS = { hole: [2, 60, 1], stimp: [6, 14, 0.5], side: [-3, 3, 0.5], up: [-3, 3, 0.5], aim: [-60, 60, 1], trim: [70, 130, 1] };
+const CHOICES = { mode: ['fixed', 'random', 'ladder'], view: ['line', 'side'], hand: ['R', 'L'], units: ['ft', 'm'], speak: ['off', 'on'] };
+const S = { hole: 10, stimp: 10, side: 0, up: 0, aim: 0, trim: 100, mode: 'fixed', view: 'line', hand: 'R', units: 'ft', speak: 'on' };
+function accept(o) {
+  for (const k in LIMITS) if (Number.isFinite(o?.[k])) S[k] = clamp(o[k], LIMITS[k][0], LIMITS[k][1]);
+  for (const k in CHOICES) if (CHOICES[k].includes(o?.[k])) S[k] = o[k];
+}
+accept(load('settings', {}));
+const len = (m, dp = 1) => S.units === 'm' ? `${m.toFixed(dp + 1)} m` : `${(m / FT).toFixed(dp)} ft`;
+const small = m => S.units === 'm' ? `${Math.round(m * 100)} cm` : m / FT < 2 ? `${Math.round(m / FT * 12)} in` : `${(m / FT).toFixed(1)} ft`;
+const deg = (v, r = 'R', l = 'L') => Math.abs(v) < 0.05 ? '0.0°' : `${Math.abs(v).toFixed(1)}° ${v > 0 ? r : l}`;
+
+let role = 'cam', putts = load('putts', []), scene, current = null, link = null;
+const holeM = () => S.hole * FT;
+const sceneSet = () => scene?.set({ hole: holeM(), view: S.view, hand: S.hand, side: S.side, up: S.up, aim: S.aim * 0.0254 });
+
+function changed(k, v) {
+  accept({ [k]: v });
+  if (role === 'view') link?.send({ t: 'set', s: { [k]: S[k] } }); else { save('settings', S); send({ t: 'state', s: S, status: statusNow }); }
+  sceneSet(); renderStats(current);
+}
+
+// ---------- Putts ----------
+function outcome(raw) { return { ...raw, ...roll({ speed: raw.speed, dir: raw.dir, hole: holeM(), stimp: S.stimp, side: S.side, up: S.up, aim: S.aim * 0.0254, trim: S.trim / 100 }) }; }
+function record(raw, demo) {
+  const r = outcome(raw);
+  const keep = { at: Date.now(), hole: S.hole, stimp: S.stimp, speed: raw.speed, dir: raw.dir, rolled: r.length, holed: r.holed, long: r.long, x: r.x, leave: r.leave };
+  for (const k of ['face', 'path', 'headSpeed', 'backswing', 'backTime', 'downTime', 'frames']) if (raw[k] != null) keep[k] = raw[k];
+  if (!demo) { putts.push(keep); putts = putts.slice(-1000); save('putts', putts); }
+  send({ t: 'putt', p: keep, s: S, demo: !!demo });
+  return showPutt(keep, demo);
+}
+async function showPutt(p, demo) {
+  current = p; $('verdict').textContent = ''; renderStats(p);
+  const r = roll({ speed: p.speed, dir: p.dir, hole: p.hole * FT, stimp: S.stimp, side: S.side, up: S.up, aim: S.aim * 0.0254, trim: S.trim / 100 });
+  scene.set({ hole: p.hole * FT }); const mine = p;
+  await scene.play(r); if (current !== mine) return;
+  const [a, b] = words(p); $('verdict').innerHTML = ''; $('verdict').append(a, Object.assign(document.createElement('small'), { textContent: b }));
+  if (role !== 'view') say(p.holed ? 'Holed' : `${a}. ${b}`);
+  setTimeout(() => {
+    if (current !== mine) return;
+    $('verdict').textContent = '';
+    if (role !== 'view') nextHole(); else { scene.reset(); sceneSet(); }
+  }, 3500);
+}
+function words(p) {
+  if (p.holed) return ['Holed', `from ${len(p.hole * FT, 0)}`];
+  const parts = [];
+  if (Math.abs(p.long) > 0.05) parts.push(`${small(Math.abs(p.long))} ${p.long > 0 ? 'long' : 'short'}`);
+  if (Math.abs(p.x) > 0.03) parts.push(`${small(Math.abs(p.x))} ${p.x > 0 ? 'right' : 'left'}`);
+  return [parts[0] || 'Lipped out', parts[1] || (Math.abs(p.long) > 0.05 ? 'on line' : parts[0] ? 'right distance' : 'so close')];
+}
+let rung = 0;
+function nextHole() {
+  if (S.mode === 'random') S.hole = 4 + Math.floor(Math.random() * 27);
+  if (S.mode === 'ladder') S.hole = [5, 10, 15, 20, 25, 30][rung = (rung + 1) % 6];
+  save('settings', S); scene.reset(); sceneSet(); send({ t: 'state', s: S, status: statusNow, next: true });
+}
+function say(t) {
+  if (S.speak !== 'on' || !window.speechSynthesis) return;
+  t = t.replace(/ in\b/g, ' inches').replace(/ ft\b/g, ' feet').replace(/ cm\b/g, ' centimetres').replace(/ m\b/g, ' metres');
+  speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(t), { lang: 'en-GB' }));
+}
+let audio; const beep = f => { if (!audio) return; const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .18); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .2); };
+
+function renderStats(p) {
+  const v = [['Hole', len(holeM(), 0)]], d = '–';
+  if (p) v[0] = ['Hole', len(p.hole * FT, 0)];
+  v.push(['Ball speed', p ? (S.units === 'm' ? `${p.speed.toFixed(2)} m/s` : `${(p.speed / MPH).toFixed(1)} mph`) : d]);
+  v.push(['Flat roll', p ? len(flatDistance(p.speed, p.stimp ?? S.stimp, S.trim / 100)) : d], ['Start line', p ? deg(p.dir) : d]);
+  if (p?.face != null) v.push(['Face at impact', deg(p.face)]);
+  if (p?.path != null) v.push(['Putter path', deg(p.path)]);
+  if (p?.face != null && p?.path != null) v.push(['Face to path', deg(p.face - p.path)]);
+  if (p?.headSpeed) v.push(['Putter speed', S.units === 'm' ? `${p.headSpeed.toFixed(2)} m/s` : `${(p.headSpeed / MPH).toFixed(1)} mph`]);
+  if (p?.backswing) v.push(['Backswing', S.units === 'm' ? `${p.backswing.toFixed(0)} cm` : `${(p.backswing / 2.54).toFixed(1)} in`], ['Tempo', `${(p.backTime / p.downTime).toFixed(1)} : 1`], ['Back / through, s', `${(p.backTime / 1000).toFixed(2)} / ${(p.downTime / 1000).toFixed(2)}`]);
+  $('stats').replaceChildren(...v.map(([k, x]) => { const e = document.createElement('div'); e.append(Object.assign(document.createElement('b'), { textContent: x }), Object.assign(document.createElement('span'), { textContent: k })); return e; }));
+}
+let statusNow = ['', ''];
+// Green outline: lined up. Red: not. None: a putt is rolling, or there is nothing to judge.
+const edge = kind => { for (const id of ['setup', 'play']) ['ok', 'bad'].includes(kind) ? $(id).dataset.edge = kind : delete $(id).dataset.edge; };
+function status(text, kind = 'warn') {
+  if (statusNow[0] === text && statusNow[1] === kind) return; statusNow = [text, kind];
+  edge(kind); $('status').textContent = text; $('status').style.setProperty('--dot', `var(--${kind})`);
+  if (role !== 'view') send({ t: 'state', s: S, status: statusNow });
+}
+function openPlay() { show('play'); scene ||= new Scene($('green')); scene.size(); scene.reset(); sceneSet(); renderStats(current); wake(); }
+let lock; const wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('home').hidden) wake(); });
+
+// ---------- Camera ----------
+const video = $('video'), over = $('over');
+let FW = 640, FH = 360, spot = load('spot', 'behind'), work, wctx, frame, step = 0, tracker = null, live = null, fps = 0, pins = null, rect = load('rect', { w: 30, l: 80, cam: 100 }), note = '';
+async function startCamera() {
+  const base = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
+  let stream, err;
+  // Phones often give 30 fps unless 60 is insisted on.
+  for (const frameRate of [{ min: 50, ideal: 60 }, { ideal: 60 }]) try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...base, frameRate } }); break; } catch (e) { err = e; if (e.name === 'NotAllowedError') break; }
+  if (!stream) throw err;
+  video.srcObject = stream; await video.play();
+  const tk = stream.getVideoTracks()[0]; live = { track: tk, caps: tk.getCapabilities?.() || {} };
+  tk.addEventListener('ended', () => status('Camera stopped. Reload the page.'));
+  if (!frame) loop();
+}
+let clock = null, lastT = 0; const gaps = [];
+function loop() {
+  const tick = (now, meta) => {
+    // Capture time is when the shot was taken, so delays in showing it don't disturb the speed.
+    clock ??= meta?.captureTime != null ? 'captureTime' : meta?.mediaTime != null ? 'mediaTime' : 'now';
+    const t = clock === 'captureTime' ? meta.captureTime ?? now : clock === 'mediaTime' ? meta.mediaTime * 1000 : now;
+    if (t > lastT && video.videoWidth) {
+      gaps.push(t - lastT); if (gaps.length > 40) gaps.shift(); lastT = t;
+      fps = 1000 / [...gaps].sort((a, b) => a - b)[gaps.length >> 1];
+      // Upright views see the ball smaller, so they are read in finer detail.
+      const fw = video.videoHeight > video.videoWidth ? 480 : 640, h = Math.round(fw * video.videoHeight / video.videoWidth);
+      if (!work || h !== FH || fw !== FW) {
+        const turned = !!work; FW = fw; FH = h; $('setup').classList.toggle('tall', FH > FW); work = Object.assign(document.createElement('canvas'), { width: FW, height: FH }); wctx = work.getContext('2d', { willReadFrequently: true });
+        if (turned && !tracker) pins = null;
+        if (turned && tracker) { tracker = null; pins = null; go(1, 'The phone was turned, so the marks need setting again.'); show('setup'); }
+      }
+      wctx.drawImage(video, 0, 0, FW, FH); frame = wctx.getImageData(0, 0, FW, FH).data;
+      try { onFrame(t); } catch (e) { console.error(e); status('Tracking error: ' + e.message); }
+    }
+    next();
+  };
+  const next = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(n => tick(n));
+  next();
+}
+let shown = 0, lastPutt = null;
+function onFrame(t) {
+  const playing = !$('play').hidden, ev = tracker?.process(frame, t);
+  if (playing) {
+    if (ev?.type === 'putt') { lastPutt = ev; status('Rolling', 'gold'); record(ev); }
+    else if (ev?.type === 'moved') status('The view has changed. Set up again if the tripod moved', 'bad');
+    else if (tracker && t > tracker.quietUntil && !tracker.movedSince && !tracker.track.length) {
+      const L = tracker.lineup(S.hand), ready = tracker.state === 'ready';
+      if (ev?.type === 'ready') { beep(L.ok ? 880 : 300); if (!L.ok) say(L.text); if (scene.anim === 0) $('verdict').textContent = ''; }
+      if (ready || !tracker.ball) status(ready && L.ok ? 'Lined up. Putt when you like' : L.text, L.ok ? 'ok' : scene.anim || $('verdict').textContent ? 'warn' : 'bad'); // no red behind a result
+    }
+  }
+  if (t - shown > 90) { shown = t; playing ? drawMini() : drawOver(); if (!playing && step === 3) liveCheck(); if (!playing && step === 4) edge(taught ? tracker.head?.face != null ? 'ok' : 'bad' : ''); }
+}
+const dots = (g, k) => {
+  if (!tracker) return;
+  const at = p => { const [a, b, c, d, e, f, m, n] = tracker.toImage, q = m * p.x + n * p.y + 1; return [(a * p.x + b * p.y + c) / q * k, (d * p.x + e * p.y + f) / q * k]; };
+  const ring = (p, col, r) => { const [x, y] = at(p); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
+  if (tracker.ball) ring(tracker.ball, '#7CCB8A', 14 * k);
+  if (tracker.head) ring(tracker.head, '#D49A2E', 18 * k);
+  for (const p of (tracker.track.length ? tracker.track : lastPutt?.ball || [])) ring(p, '#fff', 4 * k);
+};
+function drawMini() { const c = $('cMini'); const k = 320 / FW; c.width = 320; c.height = FH * k; const g = c.getContext('2d'); g.drawImage(work, 0, 0, c.width, c.height); 
+  if (pins) { const m = (a, b) => [(a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k]; g.strokeStyle = { ok: '#7CCB8A', bad: '#F0503C' }[$('play').dataset.edge] || '#D49A2E'; g.lineWidth = 3; g.beginPath(); g.moveTo(...m(pins[0], pins[1])); g.lineTo(...m(pins[2], pins[3])); g.stroke(); }
+  dots(g, k); }
+
+// ---------- Setup ----------
+let drag = -1;
+const fit = () => { const r = $('stage').getBoundingClientRect(), k = Math.min(r.width / FW, r.height / FH); return { r, k, ox: (r.width - FW * k) / 2, oy: (r.height - FH * k) / 2 }; };
+function drawOver() {
+  const { r, k, ox, oy } = fit(), d = Math.min(devicePixelRatio || 1, 2); over.width = r.width * d; over.height = r.height * d;
+  const g = over.getContext('2d'); g.setTransform(d, 0, 0, d, ox * d, oy * d);
+  if (step >= 1 && pins) {
+    g.strokeStyle = '#F2E8CF'; g.lineWidth = 2; g.beginPath(); pins.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * k, p[1] * k)); g.closePath(); g.stroke();
+    const m = (a, b) => [(a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k], a = m(pins[0], pins[1]), b = m(pins[2], pins[3]), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.strokeStyle = g.fillStyle = { ok: '#7CCB8A', bad: '#F0503C' }[$('setup').dataset.edge] || '#D49A2E'; g.lineWidth = 3; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    g.save(); g.translate(...b); g.rotate(an); g.beginPath(); g.moveTo(4, 0); g.lineTo(-14, -8); g.lineTo(-14, 8); g.fill(); g.restore();
+    if (step === 1) pins.forEach((p, i) => { g.strokeStyle = '#D49A2E'; g.lineWidth = 2; g.beginPath(); g.arc(p[0] * k, p[1] * k, 15, 0, 7); g.moveTo(p[0] * k - 5, p[1] * k); g.lineTo(p[0] * k + 5, p[1] * k); g.moveTo(p[0] * k, p[1] * k - 5); g.lineTo(p[0] * k, p[1] * k + 5); g.stroke(); g.font = '700 16px system-ui'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText(i + 1, p[0] * k + 18, p[1] * k - 12); g.shadowBlur = 0; });
+    if (drag >= 0) { // magnifier, in whichever corner the finger is not
+      const p = pins[drag], R = 60, x = p[0] < FW / 2 ? FW * k - R - 10 : R + 10, y = R + 10, vk = video.videoWidth / FW, z = 24;
+      g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); g.fillStyle = '#000'; g.fill(); g.drawImage(video, (p[0] - z) * vk, (p[1] - z) * vk, 2 * z * vk, 2 * z * vk, x - R, y - R, 2 * R, 2 * R);
+      g.strokeStyle = '#D49A2E'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - R, y); g.lineTo(x + R, y); g.moveTo(x, y - R); g.lineTo(x, y + R); g.stroke(); g.restore();
+    }
+  }
+  if (step >= 3) dots(g, k);
+}
+const pt = e => { const { r, k, ox, oy } = fit(); return [clamp((e.clientX - r.left - ox) / k, 0, FW - 1), clamp((e.clientY - r.top - oy) / k, 0, FH - 1)]; };
+let grab = [0, 0];
+$('stage').addEventListener('pointerdown', e => {
+  const p = pt(e);
+  if (step === 1 && pins) { let best = 1e9; pins.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best) { best = d; drag = i; } }); if (best > 90) drag = -1; else { grab = [pins[drag][0] - p[0], pins[drag][1] - p[1]]; $('stage').setPointerCapture(e.pointerId); } }
+  if (step === 4) { note = tracker.learnSticker(frame, Math.round(p[0]), Math.round(p[1])) || ''; taught = !note; panel(); }
+});
+$('stage').addEventListener('pointermove', e => { if (drag >= 0) { const p = pt(e); pins[drag] = [clamp(p[0] + grab[0], 0, FW - 1), clamp(p[1] + grab[1], 0, FH - 1)]; drawOver(); } });
+for (const n of ['pointerup', 'pointercancel']) $('stage').addEventListener(n, () => { if (drag >= 0) { drag = -1; judgePins(); } });
+
+// Near left, near right, far right, far left, as each position roughly sees them.
+const PINS = { behind: [[.3, .72], [.7, .72], [.62, .3], [.38, .3]], side: [[.2, .35], [.2, .7], [.8, .7], [.8, .35]] };
+const pinKey = () => `pins.${spot}.${FW}x${FH}`;
+// Step 2: are the marks a usable rectangle, with enough mat in view beyond them?
+function judgePins() {
+  const w = +$('iW').value, l = +$('iL').value;
+  let m = checkCorners(pins);
+  if (!m && w >= 10 && l >= 25) { const t = new Tracker({ W: FW, H: FH, corners: pins, w, l }); if (!(t.maxY - t.minY >= 60)) m = 'Less than 60 cm of mat is in view. Raise the phone or move it back.'; }
+  edge(m ? 'bad' : 'ok'); $('panel').querySelector('.warn').textContent = m || '';
+}
+let taught = false, sizeSeen = '';
+function go(n, msg = '') { step = n; note = msg; if (n === 1 && !pins) pins = load(pinKey(), null) || PINS[spot].map(([x, y]) => [x * FW, y * FH]); if (n === 4) taught = false; panel(); }
+const STEPS = [
+  () => `<h2>Place the camera</h2><div class="two">${[['behind', 'Behind the ball'], ['side', 'Side-on']].map(([k, n]) => `<button data-spot="${k}" aria-pressed="${spot === k}"${spot === k ? ' class="go"' : ''}>${n}</button>`).join('')}</div>${spot === 'behind' ?
+    '<ul><li>Stand the tripod about 75 cm behind the ball, looking down the mat towards the hole.</li><li>Put it 20 to 30 cm to the side away from you, so your hands and the shaft stay out of the way.</li><li>Raise the phone to 1.2 m or higher, upright, tilted down at the mat.</li><li>Check your backswing cannot reach the tripod.</li></ul>' :
+    '<ul><li>Stand the tripod across the mat from you, about 1 m up, tilted down at the mat.</li><li>Turn the phone sideways so the mat runs along the long side of the picture.</li></ul>'}<ul><li>Fit in the ball, 30 cm behind it and at least 60 cm ahead of it.</li><li>Use plenty of light. It keeps the moving ball sharp.</li></ul><p class="warn" id="turn"></p>
+    <p id="fps" class="muted"></p>${live?.caps.exposureTime ? '<button id="bFast">Use a faster shutter</button>' : ''}`,
+  () => `<h2>Mark a rectangle on the mat</h2><p>Put four coins or tape marks on the mat in a rectangle, or use its printed lines. Drag each pin onto its mark. The outline turns green when the shape works.</p><p class="muted">Looking towards the hole: 1 near left, 2 near right, 3 far right, 4 far left. The gold arrow should point at the hole.</p><button id="bFlip">The hole is at the other end</button>
+    <div class="two"><label>1 to 2, cm<input id="iW" type="number" inputmode="decimal" min="10" max="120" value="${rect.w}"></label><label>2 to 3, cm<input id="iL" type="number" inputmode="decimal" min="25" max="300" value="${rect.l}"></label></div><label>Height of the phone above the mat, cm<input id="iC" type="number" inputmode="decimal" min="30" max="300" value="${rect.cam}"></label>`,
+  () => `<h2>Clear the mat</h2><p>Take the ball, putter and coins off the mat and stand clear. The app remembers the empty mat so it can spot the ball.</p>`,
+  () => `<h2>Place the ball</h2><p>Put a ball where you will putt from and step back. The outline turns green when the ball is on the line to the hole.</p><p id="chk" role="status">Looking for the ball</p>`,
+  () => `<h2>Track the putter too?</h2><p>Stick a strip of bright tape, 6 cm or longer, along the top of the putter, parallel to the face. This adds face angle, path, putter speed, backswing and tempo.</p>${taught ? '<p class="good">Tape found. Now hold the putter square to the line behind the ball and tap Set square.</p>' : '<p>Lay the putter on the mat, then tap the tape in the picture.</p>'}`,
+];
+function panel() {
+  $('panel').innerHTML = STEPS[step]() + `<p class="warn" role="alert"></p><div class="btns"><button id="bBack" class="plain">Back</button>${step === 4 ? '<button id="bSkip">Ball only</button>' : ''}<button id="bNext" class="go">${['Next', 'Next', 'The mat is clear', 'Next', 'Set square'][step]}</button></div>`;
+  $('panel').querySelector('.warn').textContent = note;
+  $('bBack').onclick = () => step ? go(step - 1) : location.reload();
+  $('bNext').onclick = forward; if ($('bSkip')) $('bSkip').onclick = () => { tracker.sticker = null; tracker.head = null; play(); };
+  edge(''); if (step === 1) { judgePins(); if (note) $('panel').querySelector('.warn').textContent = note; $('iW').oninput = $('iL').oninput = judgePins; }
+  if (step === 4) $('bNext').disabled = !taught;
+  if (step === 3) { $('bNext').disabled = true; sizeSeen = ''; }
+  $('panel').querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { spot = b.dataset.spot; save('spot', spot); pins = null; note = ''; panel(); });
+  if ($('bFlip')) $('bFlip').onclick = () => { pins = [pins[2], pins[3], pins[0], pins[1]]; judgePins(); };
+  if ($('bFast')) $('bFast').onclick = fast;
+}
+setInterval(() => { const u = $('turn'); if (u && work) u.textContent = spot === 'behind' && FW > FH ? 'Turn the phone upright.' : spot === 'side' && FH > FW ? 'Turn the phone sideways.' : ''; const e = $('fps'); if (e && fps) { e.textContent = `Camera: ${Math.round(fps)} frames a second${fps < 45 ? '. That works, but hard putts get fewer readings.' : '.'}`; } }, 500);
+async function fast() {
+  const c = live.caps, set = live.track.getSettings(), was = set.exposureTime || 200, to = clamp(40, c.exposureTime.min, c.exposureTime.max); // units of 0.1 ms
+  const adv = { exposureMode: 'manual', exposureTime: to }; if (c.iso) adv.iso = clamp((set.iso || 100) * was / to, c.iso.min, c.iso.max);
+  try { await live.track.applyConstraints({ advanced: [adv] }); $('bFast').textContent = 'Faster shutter is on'; $('bFast').disabled = true; } catch { note = 'This phone does not allow that.'; panel(); }
+}
+function forward() {
+  if (step === 0) return go(1);
+  if (step === 1) {
+    const w = +$('iW').value, l = +$('iL').value, cam = +$('iC').value;
+    if (!(w >= 10 && w <= 120 && l >= 25 && l <= 300 && cam >= 30 && cam <= 300)) { note = 'Check the three measurements. They are in centimetres.'; rect = { w: w || 30, l: l || 80, cam: cam || 100 }; return panel(); }
+    rect = { w, l, cam }; note = checkCorners(pins); if (note) return panel();
+    save(pinKey(), pins); save('rect', rect); return go(2);
+  }
+  if (step === 2) {
+    tracker = new Tracker({ W: FW, H: FH, corners: pins, w: rect.w, l: rect.l, camHeight: rect.cam });
+    if (tracker.maxY - tracker.minY < 60) { tracker = null; return go(0, 'Less than 60 cm of mat is in view. Raise the phone or move it back.'); }
+    tracker.setBackground(frame); return go(3);
+  }
+  if (step === 3) return go(4);
+  if (step === 4) { if (!tracker.setSquare()) { note = 'The tape is not showing as a long strip. Check it is fully in view, then try again.'; return panel(); } play(); }
+}
+function liveCheck() {
+  const e = $('chk'); if (!e) return; const b = tracker.ball, size = b && tracker.width(b);
+  let m = tracker.tooFar ? 'Move the ball back. It needs 45 cm of mat in view ahead of it.' : tracker.changed > .3 ? 'A lot of the picture has changed. Go back and clear the mat again.' : 'Looking for the ball', ok = false;
+  if (b) { const L = tracker.lineup(S.hand); ok = Math.abs(size / BALL_CM - 1) < .2; m = !L.ok ? `${L.text}, onto the line.` : ok ? `Lined up. It measures ${size.toFixed(1)} cm; a real one is 4.3 cm.` : `Ball found, but it measures ${size.toFixed(1)} cm instead of 4.3 cm. Check the pins and the distances you typed.`; ok &&= L.ok; }
+  edge(ok ? 'ok' : 'bad');
+  if (m !== sizeSeen) { sizeSeen = m; e.textContent = m; e.className = ok ? 'good' : 'warn'; $('bNext').disabled = !b; }
+}
+function play() { if (tracker.state !== 'ready') tracker.reset(); statusNow = ['', '']; $('mini').hidden = false; openPlay(); host(); }
+
+// ---------- Second phone ----------
+const PRE = 'puttpace-sim-', q = new URLSearchParams(location.search), broker = /^localhost:\d+$/.test(q.get('broker')) && q.get('broker'); // tests only
+const popt = broker ? { host: broker.split(':')[0], port: +broker.split(':')[1], path: '/', secure: false } : {};
+const room = () => { let c = load('room', ''); if (!/^[A-Z2-9]{6}$/.test(c)) { c = [...crypto.getRandomValues(new Uint8Array(6))].map(v => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v % 32]).join(''); save('room', c); } return c; };
+let peer, displays = new Set();
+const send = m => { for (const c of displays) if (c.open) c.send(m); };
+let hostState = 'Connecting';
+function host() {
+  if (peer || role !== 'cam' || !window.Peer) return;
+  peer = new Peer(PRE + room(), popt);
+  peer.on('open', () => hostState = 'Waiting for the other phone');
+  peer.on('connection', c => {
+    c.on('open', () => { displays.add(c); hostState = 'Display connected'; send({ t: 'state', s: S, status: statusNow, putts: putts.slice(-200) }); });
+    c.on('data', m => { if (m?.t === 'set') { accept(m.s); save('settings', S); sceneSet(); send({ t: 'state', s: S, status: statusNow }); } });
+    c.on('close', () => { displays.delete(c); if (!displays.size) hostState = 'Waiting for the other phone'; });
+  });
+  const again = () => { peer?.destroy(); peer = null; setTimeout(host, 5000); };
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch { } }, 3000); });
+  peer.on('error', e => { hostState = e.type === 'unavailable-id' ? 'Reconnecting' : 'No connection to the linking service. Retrying'; if (['unavailable-id', 'network', 'server-error', 'socket-error'].includes(e.type)) again(); });
+}
+function join(code) {
+  role = 'view'; putts = []; openPlay(); status('Connecting to the camera phone');
+  if (!window.Peer) return status('Could not load the linking code. Reload the page');
+  let timer; const retry = ms => { clearTimeout(timer); timer = setTimeout(open, ms); };
+  const open = () => {
+    peer?.destroy(); const p = peer = new Peer(popt); retry(12000);
+    p.on('open', () => {
+      const c = link = p.connect(PRE + code, { reliable: true });
+      c.on('open', () => clearTimeout(timer));
+      c.on('data', m => {
+        if (m?.t !== 'state' && m?.t !== 'putt') return;
+        accept(m.s); if (Array.isArray(m.putts)) putts = m.putts;
+        if (m.t === 'putt') { if (!m.demo) putts.push(m.p); showPutt(m.p); return; }
+        if (m.next) { $('verdict').textContent = ''; scene.reset(); }
+        if (m.status?.[0]) status(m.status[0], ['ok', 'gold', 'bad'].includes(m.status[1]) ? m.status[1] : 'warn');
+        if (!scene.anim) sceneSet(); if (m.next || !current) renderStats(current);
+      });
+      c.on('close', () => { status('Lost the camera phone. Reconnecting'); retry(2000); });
+    });
+    p.on('error', e => { status(e.type === 'peer-unavailable' ? `No camera phone with code ${code}. Finish its setup first` : 'Cannot connect. Retrying'); retry(4000); });
+  };
+  open();
+}
+
+// ---------- Sheets ----------
+const sheet = html => { $('sheetIn').innerHTML = `<div class="head"><h2>${html[0]}</h2><button id="bClose">Done</button></div>${html[1]}`; $('sheet').hidden = false; $('bClose').onclick = close; $('bClose').focus(); };
+let ticker; const close = () => { $('sheet').hidden = true; clearInterval(ticker); };
+$('sheet').onclick = e => { if (e.target === $('sheet')) close(); }; addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+const slope = (v, a, b) => v ? `${Math.abs(v)}% ${v > 0 ? a : b}` : 'Flat';
+const ROWS = [
+  ['hole', 'Hole distance', v => S.units === 'm' ? `${(v * FT).toFixed(1)} m` : `${v} ft`], ['mode', 'After each putt', { fixed: 'Same distance', random: 'Random distance', ladder: 'Ladder, 5 to 30 ft' }], ['stimp', 'Green speed', v => `Stimp ${v}`],
+  ['side', 'Side slope', v => slope(v, 'falls right', 'falls left')], ['up', 'Up or down', v => slope(v, 'uphill', 'downhill')], ['aim', 'Aim', v => v ? `${S.units === 'm' ? Math.round(Math.abs(v) * 2.54) + ' cm' : Math.abs(v) + ' in'} ${v > 0 ? 'right' : 'left'} of the hole` : 'At the hole'],
+  ['view', 'View', { line: 'Behind the ball', side: 'Side-on, as you stand' }], ['hand', 'You putt', { R: 'Right-handed', L: 'Left-handed' }], ['units', 'Units', { ft: 'Feet and mph', m: 'Metres' }], ['speak', 'Say the result aloud', { on: 'On', off: 'Off' }],
+  ['trim', 'Distance trim', v => `${v}%`],
+];
+function settings() {
+  sheet(['Settings', ROWS.map(([k, n, f]) => typeof f === 'function' ? `<label>${n}<span class="step"><button data-k="${k}" data-d="-1" aria-label="${n} down">−</button><span id="v-${k}">${f(S[k])}</span><button data-k="${k}" data-d="1" aria-label="${n} up">+</button></span></label>` : `<label>${n}<select data-k="${k}">${Object.entries(f).map(([a, b]) => `<option value="${a}"${S[k] === a ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`).join('') +
+    '<p class="muted">If putts run longer here than on your real green, lower the distance trim.</p>' +
+    (role === 'cam' ? '<h2>Second phone as a display</h2><p id="host"></p><div id="qr"></div><p class="code"></p><p class="muted">Scan this with the other phone\'s camera, or open this page on it and type the code. Keep both on the same Wi-Fi.</p><button id="bRedo">Set up the camera again</button>' : '')]);
+  $('sheetIn').querySelectorAll('.step button').forEach(b => b.onclick = e => { e.preventDefault(); const k = b.dataset.k, L = LIMITS[k]; changed(k, S[k] + b.dataset.d * L[2]); ROWS.forEach(([n, , f]) => { if (typeof f === 'function') $('v-' + n).textContent = f(S[n]); }); });
+  $('sheetIn').querySelectorAll('select').forEach(s => s.onchange = () => { changed(s.dataset.k, s.value); if (s.dataset.k === 'units') settings(); });
+  if (role === 'cam') {
+    const u = new URL(location.href); u.hash = 'view=' + room(); const code = qrcode(0, 'M'); code.addData(u.href); code.make();
+    $('qr').innerHTML = code.createSvgTag({ scalable: true, margin: 0 }); $('sheetIn').querySelector('.code').textContent = room();
+    const up = () => $('host').textContent = hostState; up(); clearInterval(ticker); ticker = setInterval(up, 700);
+    $('bRedo').onclick = () => { close(); tracker = null; go(0); show('setup'); };
+  }
+}
+function history() {
+  const a = putts, n = a.length, avg = f => { const v = a.map(f).filter(Number.isFinite); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  if (!n) return sheet(['Putts', '<p class="muted">Your putts will be listed here.</p>']);
+  const m = avg(p => p.dir), sd = Math.sqrt(avg(p => (p.dir - m) ** 2)), missed = a.filter(p => !p.holed), short = missed.filter(p => p.long < 0).length;
+  const cell = [['Putts', n], ['Holed', `${Math.round(100 * a.filter(p => p.holed).length / n)}%`], ['Average miss', small(avg(p => p.leave))], ['Average start', deg(m)], ['Start line spread', `±${sd.toFixed(1)}°`], ['Misses short', missed.length ? `${Math.round(100 * short / missed.length)}%` : '–']];
+  const tp = avg(p => p.backTime / p.downTime); if (tp) cell.push(['Average tempo', `${tp.toFixed(1)} : 1`], ['Average face', deg(avg(p => p.face) || 0)], ['Average path', deg(avg(p => p.path) || 0)]);
+  sheet(['Putts', `<div class="sum">${cell.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div><table><thead><tr><th>Hole</th><th>Rolled</th><th>Start</th><th>Tempo</th><th>Result</th></tr></thead><tbody>${a.slice(-40).reverse().map(p => `<tr><td>${len(p.hole * FT, 0)}</td><td>${len(p.rolled)}</td><td>${deg(p.dir)}</td><td>${p.backTime ? (p.backTime / p.downTime).toFixed(1) : '–'}</td><td>${p.holed ? 'Holed' : small(p.leave) + ' away'}</td></tr>`).join('')}</tbody></table>
+    <div class="two"><button id="bCsv">Save as CSV</button>${role === 'view' ? '' : '<button id="bWipe">Clear all</button>'}</div>${lastPutt ? '<button id="bRaw">Copy the last putt\'s tracking data</button>' : ''}`]);
+  $('bCsv').onclick = () => {
+    const cols = ['at', 'hole', 'stimp', 'speed', 'dir', 'rolled', 'holed', 'long', 'x', 'leave', 'face', 'path', 'headSpeed', 'backswing', 'backTime', 'downTime', 'frames'], names = ['time', 'hole_ft', 'stimp', 'ball_speed_mps', 'start_deg_right', 'rolled_m', 'holed', 'long_m', 'right_m', 'left_m', 'face_deg_right', 'path_deg_right', 'putter_speed_mps', 'backswing_cm', 'back_ms', 'through_ms', 'frames'];
+    names[9] = 'distance_left_m';
+    const csv = [names.join(), ...a.map(p => cols.map(c => c === 'at' ? new Date(p.at).toISOString() : p[c] ?? '').join())].join('\n');
+    const l = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'putts.csv' }); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+  };
+  if ($('bWipe')) $('bWipe').onclick = e => { if (e.target.dataset.sure) { putts = []; save('putts', putts); send({ t: 'state', s: S, status: statusNow, putts }); history(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to clear'; } };
+  if ($('bRaw')) $('bRaw').onclick = async e => { try { await navigator.clipboard.writeText(JSON.stringify({ ...lastPutt, rect, pins, fps, clock })); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Could not copy'; } };
+}
+$('bSet').onclick = settings; $('bHist').onclick = history;
+
+// ---------- Start ----------
+$('bCam').onclick = async () => {
+  role = 'cam'; audio ||= new (window.AudioContext || window.webkitAudioContext)(); wake();
+  try { if (!navigator.mediaDevices) throw new Error('no camera'); show('setup'); go(0); await startCamera(); panel(); }
+  catch (e) { show('setup'); note = e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this site in the browser settings, then reload.' : 'No camera could be opened. This page needs an https address and a phone with a camera.'; panel(); $('bNext').disabled = true; }
+};
+$('fJoin').onsubmit = e => { e.preventDefault(); const c = $('iCode').value.trim().toUpperCase(); if (/^[A-Z2-9]{6}$/.test(c)) join(c); else $('iCode').setCustomValidity('The code has 6 letters and numbers.'), $('iCode').reportValidity(); };
+$('iCode').oninput = () => $('iCode').setCustomValidity('');
+$('bDemo').onclick = () => {
+  role = 'demo'; openPlay(); status('Made-up putts. Nothing is saved', 'gold');
+  const hit = () => { const n = () => Math.random() + Math.random() - 1, face = n() * 1.6, path = n() * 3; if (!document.hidden && $('sheet').hidden && !scene.anim) record({ speed: speedFor(holeM() * (1.06 + n() * .16), S.stimp), dir: face * .87 + path * .13, face, path, headSpeed: speedFor(holeM(), S.stimp) / 1.6, backswing: 14 + S.hole * .8, backTime: 610 + n() * 50, downTime: 300 + n() * 25 }, true); };
+  setTimeout(hit, 1200); setInterval(hit, 12000);
+};
+const vm = location.hash.match(/^#view=([A-Z2-9]{6})$/); if (vm) join(vm[1]);
+</script></body></html>
